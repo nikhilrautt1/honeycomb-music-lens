@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Minimalist Honeycomb Fisheye Music Discovery</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div id="app-container">
+    <!-- Fisheye 2D Grid Canvas -->
+    <canvas id="gridCanvas"></canvas>
+
+    <!-- Minimal Top-Left Language Filter Pills -->
+    <div id="languageFilterBar" class="language-filter-bar">
+      <button class="lang-pill active" data-lang="all">All</button>
+      <button class="lang-pill" data-lang="Hindi">Hindi</button>
+      <button class="lang-pill" data-lang="Marathi">Marathi</button>
+      <button class="lang-pill" data-lang="Punjabi">Punjabi</button>
+    </div>
+
+    <!-- Top-Right 1px White Stroke Controls -->
+    <div class="top-controls">
+      <!-- Search Control -->
+      <div class="search-wrapper">
+        <div class="search-input-container" id="searchContainer">
+          <input type="text" id="searchInput" class="search-input" placeholder="Search songs or artists..."
+            autocomplete="off" spellcheck="false">
+          <button id="searchClearBtn" class="search-clear-btn" title="Clear">✕</button>
+          <button id="resetIndianMixBtn" class="reset-mix-btn" title="Reset to Indian Mix">Indian Mix</button>
+        </div>
+        <div id="searchAutocomplete" class="search-autocomplete"></div>
+        <button id="searchToggleBtn" class="control-btn" title="Search">
+          <!-- 1px stroke Search Icon -->
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="16.5" y1="16.5" x2="21.5" y2="21.5"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Shuffle Control -->
+      <button id="shuffleBtn" class="control-btn" title="Shuffle Grid">
+        <!-- 1px stroke Shuffle Icon -->
+        <svg viewBox="0 0 24 24">
+          <polyline points="16 3 21 3 21 8"></polyline>
+          <line x1="4" y1="20" x2="21" y2="3"></line>
+          <polyline points="21 16 21 21 16 21"></polyline>
+          <line x1="15" y1="15" x2="21" y2="21"></line>
+          <line x1="4" y1="4" x2="9" y2="9"></line>
+        </svg>
+      </button>
+
+      <!-- Settings / Preset Control -->
+      <button id="settingsBtn" class="control-btn" title="Settings / Presets">
+        <!-- 1px stroke Gear Icon -->
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
+        </svg>
+      </button>
+
+      <!-- Mute/Unmute Control -->
+      <button id="muteBtn" class="control-btn" title="Toggle Mute">
+        <!-- 1px stroke Speaker Icon (Unmuted) -->
+        <svg id="volumeIcon" viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Instructions / Status Hint -->
+    <div class="hint-text" id="hintText">Hover honeycomb to magnify • Click to play 30s preview</div>
+
+    <!-- Frosted-Glass Constellation Mini-Map Radar -->
+    <canvas id="miniRadar" class="mini-radar" width="96" height="64" title="Constellation Radar (Click or drag to pan)"></canvas>
+
+    <!-- High-Contrast Author Footer Pill -->
+    <div class="author-pill">© Nikhil Raut</div>
+
+    <!-- Dev Tools HUD Overlay -->
+    <div id="devToolsHud" class="dev-hud"></div>
+
+    <!-- Notification Toast -->
+    <div class="toast-msg" id="toastMsg"></div>
+
+    <!-- High-Contrast Minimal Preloader -->
+    <div class="preloader hidden" id="preloader">
+      <div class="spinner-ring"></div>
+      <div class="preloader-status" id="preloaderStatus">Loading Covers...</div>
+      <div class="preloader-bar-track">
+        <div class="preloader-bar-fill" id="preloaderBarFill"></div>
+      </div>
+    </div>
+
+    <!-- Floating Song Detail HUD Overlay -->
+    <div id="songDetailHud" class="song-detail-hud">
+      <!-- Live Synced Lyrics Ticker -->
+      <div class="hud-lyrics-ticker" id="hudLyricsTicker"></div>
+      <!-- Line 1: Subtitle / Album & Artist -->
+      <div class="hud-subtitle-row">
+        <div class="hud-subtitle" id="hudSubtitle">Album — Artist</div>
+        <span class="hud-liked-heart" id="hudLikedHeart" title="Liked (L)">♥</span>
+        <span class="hud-queue-badge" id="hudQueueBadge"></span>
+        <span class="hud-autodj-badge active" id="hudAutoDjBadge">AUTO-DJ</span>
+        <button id="hudShareBtn" class="hud-share-btn" title="Copy Shareable Link">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+          <span class="hud-copied-badge" id="hudCopiedBadge">Copied</span>
+        </button>
+      </div>
+      <!-- Line 2: Hero Title + Year -->
+      <div class="hud-title-row">
+        <span class="hud-title" id="hudTitle">Song Title</span>
+        <span class="hud-year" id="hudYear">(2023)</span>
+      </div>
+      <!-- Line 3: Tags & Percentage Ring Row -->
+      <div class="hud-bottom-row">
+        <div class="hud-tags" id="hudTags">
+          <span class="hud-tag">Bollywood</span>
+          <span class="hud-tag">Hindi</span>
+          <span class="hud-tag">4:28</span>
+        </div>
+        <div class="hud-ring-container">
+          <svg class="hud-ring-svg" width="42" height="42" viewBox="0 0 42 42">
+            <circle class="hud-ring-track" cx="21" cy="21" r="17.5" fill="none" stroke="rgba(255, 255, 255, 0.22)"
+              stroke-width="3.5" />
+            <circle class="hud-ring-bar" id="hudRingBar" cx="21" cy="21" r="17.5" fill="none" stroke="#FFFFFF"
+              stroke-width="3.5" stroke-dasharray="109.96" stroke-dashoffset="109.96" stroke-linecap="round"
+              transform="rotate(-90 21 21)" />
+          </svg>
+          <div class="hud-ring-value">
+            <span class="hud-ring-num" id="hudRingNum">74</span><span class="hud-ring-pct">%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings / Preset Modal -->
+    <div id="settingsModal" class="modal-backdrop open">
+      <div class="modal-container">
+
+        <!-- Row 1: Preset Section -->
+        <div class="modal-section">
+          <div class="section-header">
+            <svg class="section-icon" viewBox="0 0 24 24">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span class="section-title">Preset</span>
+          </div>
+
+          <div class="preset-grid">
+            <!-- Card 1 (Tall, default active): Minimal -->
+            <div class="preset-card tall active" data-preset="minimal">
+              <div class="check-badge">✓</div>
+              <div class="card-preview">
+                <div class="preview-mini-hex"></div>
+              </div>
+              <div class="card-content">
+                <div class="card-title">Minimal</div>
+                <div class="card-desc">Pure #000000 background, clean flat honeycomb tiles with standard fisheye
+                  magnification.</div>
+              </div>
+            </div>
+
+            <!-- Card 2 (Tall): Depth -->
+            <div class="preset-card tall" data-preset="depth">
+              <div class="check-badge">✓</div>
+              <div class="card-preview depth-preview">
+                <div class="preview-mini-hex depth-hex"></div>
+              </div>
+              <div class="card-content">
+                <div class="card-title">Depth</div>
+                <div class="card-desc">Adds 3D Z-depth drop shadows, subtle radial elevation scaling, and outer vignette
+                  darkening.</div>
+              </div>
+            </div>
+
+            <!-- Column 3: Two stacked half-height cards (Chaos & Contours) -->
+            <div class="preset-col-stacked">
+              <!-- Card 3A: Chaos -->
+              <div class="preset-card half" data-preset="chaos">
+                <div class="check-badge">✓</div>
+                <div class="wip-pill">WIP</div>
+                <div class="card-content">
+                  <div class="card-title">Chaos</div>
+                  <div class="card-desc">Adds organic jitter and rotation to hexagon tiles outside the lens.</div>
+                </div>
+              </div>
+
+              <!-- Card 3B: Contours (dimmed opacity: 0.45) -->
+              <div class="preset-card half dimmed" data-preset="contours">
+                <div class="check-badge">✓</div>
+                <div class="wip-pill">WIP</div>
+                <div class="card-content">
+                  <div class="card-title">Contours</div>
+                  <div class="card-desc">Draws glowing hexagonal wireframe outlines around cells.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Songs Density Range Slider -->
+        <div class="modal-section">
+          <div class="density-row">
+            <div class="section-header-inline">
+              <svg class="section-icon" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span class="section-title">Songs</span>
+            </div>
+
+            <div class="slider-wrapper">
+              <input type="range" id="songCountSlider" class="song-slider" min="0" max="100000" step="100"
+                value="2500">
+              <div id="songCountValue" class="slider-value-pill">2,500</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Toggle Switches -->
+        <div class="modal-section">
+          <div class="toggles-grid">
+            <div class="toggle-item">
+              <span class="toggle-label">Color Spectrum</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleColorSpectrum" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-item">
+              <span class="toggle-label">Auto-DJ</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleAutoDj" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-item">
+              <span class="toggle-label">Bright mode</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleBrightMode">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-item">
+              <span class="toggle-label">Dev tools</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleDevTools">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-item">
+              <span class="toggle-label">Cell seeds</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleCellSeeds">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-item">
+              <span class="toggle-label">Fullscreen</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleFullscreen">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="modal-footer">
+          <button id="modalActionBtn" class="modal-continue-btn">Continue →</button>
+          <button id="modalReplayIntroBtn" class="modal-btn action-btn">Replay Intro</button>
+        </div>
+
+      </div>
+    </div>
+    <!-- Offscreen 200px × 200px YouTube IFrame Player Container (avoids Chrome 1x1 throttling) -->
+    <div id="yt-player"></div>
+  </div>
+
+  <!-- YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
